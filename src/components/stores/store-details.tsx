@@ -12,7 +12,6 @@ import {
     Users,
     Calendar,
     Clock,
-    X,
     Edit,
     Trash2,
     Power,
@@ -133,6 +132,7 @@ export function StoreInfoDialog({
     onReactivate,
     onDelete,
     stats = {},
+    error,
 }: StoreInfoDialogProps) {
     const [mapReady, setMapReady] = useState(false)
 
@@ -199,67 +199,66 @@ export function StoreInfoDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
+            {/* DialogContent already renders its own close (X) button */}
             <DialogContent className="sm:max-w-150 max-h-[90vh] overflow-y-auto p-0 gap-0">
                 {/* Header with Gradient */}
                 <div className="relative">
                     <div className="absolute inset-0 bg-linear-to-r from-primary/10 via-primary/5 to-transparent rounded-t-lg" />
                     <div className="relative p-6 pb-4">
-                        <div className="flex items-start justify-between">
-                            <div className="flex items-start gap-4">
-                                <Avatar className="h-16 w-16 rounded-xl shadow-lg ring-2 ring-primary/20">
-                                    <AvatarFallback className="text-2xl bg-primary/10 text-primary">
-                                        {getInitials(store.name)}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div className="space-y-1.5">
-                                    <DialogTitle className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                                        {store.name}
-                                        <Badge
-                                            variant="outline"
-                                            className={cn(
-                                                'ml-2 text-xs font-medium gap-1.5',
-                                                statusColors[isActive ? 'active' : 'inactive'].bg,
-                                                statusColors[isActive ? 'active' : 'inactive'].text,
-                                                statusColors[isActive ? 'active' : 'inactive'].border
-                                            )}
-                                        >
-                                            <StatusIcon className="h-3 w-3" />
-                                            {isActive ? 'Active' : 'Inactive'}
-                                        </Badge>
-                                    </DialogTitle>
-                                    <div className="flex items-center gap-2">
-                                        <Badge
-                                            variant="outline"
-                                            className={cn(
-                                                'capitalize gap-1.5',
-                                                typeColor.bg,
-                                                typeColor.text,
-                                                typeColor.border
-                                            )}
-                                        >
-                                            <TypeIcon className="h-3 w-3" />
-                                            {store.type}
-                                        </Badge>
-                                        <Badge variant="outline" className="gap-1.5 text-muted-foreground">
-                                            <Calendar className="h-3 w-3" />
-                                            {createdDate ? format(createdDate, 'MMM d, yyyy') : 'N/A'}
-                                        </Badge>
-                                    </div>
+                        <div className="flex items-start gap-4">
+                            <Avatar className="h-16 w-16 rounded-xl shadow-lg ring-2 ring-primary/20">
+                                <AvatarFallback className="text-2xl bg-primary/10 text-primary">
+                                    {getInitials(store.name)}
+                                </AvatarFallback>
+                            </Avatar>
+                            <div className="space-y-1.5">
+                                <DialogTitle className="text-2xl font-bold tracking-tight flex items-center gap-2">
+                                    {store.name}
+                                    <Badge
+                                        variant="outline"
+                                        className={cn(
+                                            'ml-2 text-xs font-medium gap-1.5',
+                                            statusColors[isActive ? 'active' : 'inactive'].bg,
+                                            statusColors[isActive ? 'active' : 'inactive'].text,
+                                            statusColors[isActive ? 'active' : 'inactive'].border
+                                        )}
+                                    >
+                                        <StatusIcon className="h-3 w-3" />
+                                        {isActive ? 'Active' : 'Inactive'}
+                                    </Badge>
+                                </DialogTitle>
+                                <div className="flex items-center gap-2">
+                                    <Badge
+                                        variant="outline"
+                                        className={cn(
+                                            'capitalize gap-1.5',
+                                            typeColor.bg,
+                                            typeColor.text,
+                                            typeColor.border
+                                        )}
+                                    >
+                                        <TypeIcon className="h-3 w-3" />
+                                        {store.type}
+                                    </Badge>
+                                    <Badge variant="outline" className="gap-1.5 text-muted-foreground">
+                                        <Calendar className="h-3 w-3" />
+                                        {createdDate ? format(createdDate, 'MMM d, yyyy') : 'N/A'}
+                                    </Badge>
                                 </div>
                             </div>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 rounded-full hover:bg-muted/50"
-                                onClick={() => onOpenChange(false)}
-                            >
-                                <X className="h-4 w-4" />
-                            </Button>
                         </div>
                     </div>
                 </div>
 
                 <div className="px-6 py-4 space-y-5">
+                    {/* Error from deactivate / reactivate */}
+                    {error && (
+                        <div className="p-3 bg-destructive/10 text-destructive rounded-md flex items-start gap-2">
+                            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                            <span className="text-sm">{error}</span>
+                        </div>
+                    )}
+
                     {/* Quick Stats Grid */}
                     <div className="grid grid-cols-2 gap-3">
                         {statCards.map((stat, index) => (
@@ -368,7 +367,7 @@ export function StoreInfoDialog({
                         </>
                     )}
 
-                    {/* Metadata - Removed Store ID */}
+                    {/* Metadata */}
                     <div className="space-y-2 text-sm">
                         {createdDate && (
                             <div className="flex items-center gap-2 text-muted-foreground">
@@ -383,6 +382,7 @@ export function StoreInfoDialog({
                     {/* Actions */}
                     <div className="flex flex-wrap gap-2 pt-1">
                         <Button
+                            type="button"
                             variant="default"
                             size="sm"
                             onClick={onEdit}
@@ -394,6 +394,7 @@ export function StoreInfoDialog({
 
                         {isActive ? (
                             <Button
+                                type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={onDeactivate}
@@ -404,6 +405,7 @@ export function StoreInfoDialog({
                             </Button>
                         ) : (
                             <Button
+                                type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={onReactivate}
@@ -415,6 +417,7 @@ export function StoreInfoDialog({
                         )}
 
                         <Button
+                            type="button"
                             variant="destructive"
                             size="sm"
                             onClick={onDelete}

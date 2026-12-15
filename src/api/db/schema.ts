@@ -7,7 +7,7 @@
 // on one side (enforced at the application layer).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, real, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -412,3 +412,115 @@ export const consultations = sqliteTable("consultations", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// TIER 11: Accounting — chart of accounts, double-entry journal, daily cash book
+//
+// Tables are prefixed `gl_` because the target database is shared with other
+// apps (see the `app_users` note above). Sales, cancellations and expenses are
+// posted into the journal automatically by `src/api/accounting/engine.ts`;
+// everything else (opening balances, deposits, drawings, adjustments) is entered
+// from Dashboard → Accounting.
+// ═════════════════════════════════════════════════════════════════════════════
+
+/** Key/value settings: `start_date`, `post_cogs`, `journal_seq`. */
+export const glSettings = sqliteTable("gl_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: updatedAt(),
+});
+
+export const glAccounts = sqliteTable("gl_accounts", {
+  id: id(),
+  code: text("code").notNull().unique(),
+  name: text("name").notNull(),
+  type: text("type", { enum: ["asset", "liability", "equity", "income", "expense"] }).notNull(),
+  /** Optional grouping, e.g. "cash", "bank", "receivable", "payable", "cogs". */
+  subType: text("sub_type"),
+  description: text("description"),
+  isSystem: integer("is_system", { mode: "boolean" }).notNull().default(false),
+  isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+export const glJournalEntries = sqliteTable(
+  "gl_journal_entries",
+  {
+    id: id(),
+    entryNumber: text("entry_number").notNull(),
+    storeId: text("store_id").notNull().references(() => stores.id),
+    /** `yyyy-MM-dd` in the business timezone — the day this entry belongs to. */
+    businessDate: text("business_date").notNull(),
+    /** Exact timestamp (ms). Manual entries use noon of the chosen day. */
+    date: integer("date", { mode: "number" }).notNull(),
+    memo: text("memo"),
+    sourceType: text("source_type", {
+      enum: [
+        "manual",
+        "opening",
+        "sale",
+        "sale_reversal",
+        "expense",
+        "expense_reversal",
+        "cash_variance",
+        "reversal",
+      ],
+    }).notNull().default("manual"),
+    /** Id of the sale / expense / closing / reversed entry. NULL for manual entries. */
+    sourceId: text("source_id"),
+    status: text("status", { enum: ["posted", "reversed"] }).notNull().default("posted"),
+    reversesEntryId: text("reverses_entry_id"),
+    createdBy: text("created_by").references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    // One journal entry per source document — this is what makes syncing idempotent.
+    uniqueIndex("uq_gl_je_source").on(t.sourceType, t.sourceId),
+    index("idx_gl_je_store_date").on(t.storeId, t.businessDate),
+    index("idx_gl_je_date").on(t.businessDate),
+  ]
+);
+
+export const glJournalLines = sqliteTable(
+  "gl_journal_lines",
+  {
+    id: id(),
+    entryId: text("entry_id").notNull().references(() => glJournalEntries.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull().references(() => glAccounts.id),
+    debit: real("debit").notNull().default(0),
+    credit: real("credit").notNull().default(0),
+    description: text("description"),
+    /** Sub-ledger tag: customer (receivables) or supplier (payables). */
+    partyType: text("party_type", { enum: ["customer", "supplier"] }),
+    partyId: text("party_id"),
+  },
+  (t) => [
+    index("idx_gl_jl_entry").on(t.entryId),
+    index("idx_gl_jl_account").on(t.accountId),
+    index("idx_gl_jl_party").on(t.partyType, t.partyId),
+  ]
+);
+
+/** One row per closed cash day per store. Absent = day is still open. */
+export const glCashClosings = sqliteTable(
+  "gl_cash_closings",
+  {
+    id: id(),
+    storeId: text("store_id").notNull().references(() => stores.id),
+    businessDate: text("business_date").notNull(),
+    openingBalance: real("opening_balance").notNull(),
+    receipts: real("receipts").notNull(),
+    payments: real("payments").notNull(),
+    expectedClosing: real("expected_closing").notNull(),
+    /** Physical cash counted; NULL when the day was closed without a count. */
+    countedBalance: real("counted_balance"),
+    variance: real("variance").notNull().default(0),
+    /** Balance carried forward to the next day. */
+    closingBalance: real("closing_balance").notNull(),
+    notes: text("notes"),
+    closedBy: text("closed_by").references(() => users.id),
+    closedAt: integer("closed_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+  },
+  (t) => [uniqueIndex("uq_gl_close_store_date").on(t.storeId, t.businessDate)]
+);

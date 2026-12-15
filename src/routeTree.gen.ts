@@ -14,6 +14,7 @@ import { Route as authSignInRouteImport } from './routes/(auth)/sign-in'
 import { Route as authSignUpRouteImport } from './routes/(auth)/sign-up'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as PosIndexRouteImport } from './routes/pos/index'
+import { Route as DashboardAccountingIndexRouteImport } from './routes/dashboard/accounting/index'
 import { Route as DashboardCategoriesIndexRouteImport } from './routes/dashboard/categories/index'
 import { Route as DashboardCustomersIndexRouteImport } from './routes/dashboard/customers/index'
 import { Route as DashboardDepartmentsIndexRouteImport } from './routes/dashboard/departments/index'
@@ -60,6 +61,12 @@ const PosIndexRoute = PosIndexRouteImport.update({
   path: '/pos/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardAccountingIndexRoute =
+  DashboardAccountingIndexRouteImport.update({
+    id: '/dashboard/accounting/',
+    path: '/dashboard/accounting/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const DashboardCategoriesIndexRoute =
   DashboardCategoriesIndexRouteImport.update({
     id: '/dashboard/categories/',
@@ -176,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/pos/': typeof PosIndexRoute
   '/dashboard/settings/appearance': typeof DashboardSettingsAppearanceRoute
   '/dashboard/settings/password': typeof DashboardSettingsPasswordRoute
+  '/dashboard/accounting/': typeof DashboardAccountingIndexRoute
   '/dashboard/categories/': typeof DashboardCategoriesIndexRoute
   '/dashboard/customers/': typeof DashboardCustomersIndexRoute
   '/dashboard/departments/': typeof DashboardDepartmentsIndexRoute
@@ -203,6 +211,7 @@ export interface FileRoutesByTo {
   '/pos': typeof PosIndexRoute
   '/dashboard/settings/appearance': typeof DashboardSettingsAppearanceRoute
   '/dashboard/settings/password': typeof DashboardSettingsPasswordRoute
+  '/dashboard/accounting': typeof DashboardAccountingIndexRoute
   '/dashboard/categories': typeof DashboardCategoriesIndexRoute
   '/dashboard/customers': typeof DashboardCustomersIndexRoute
   '/dashboard/departments': typeof DashboardDepartmentsIndexRoute
@@ -231,6 +240,7 @@ export interface FileRoutesById {
   '/pos/': typeof PosIndexRoute
   '/dashboard/settings/appearance': typeof DashboardSettingsAppearanceRoute
   '/dashboard/settings/password': typeof DashboardSettingsPasswordRoute
+  '/dashboard/accounting/': typeof DashboardAccountingIndexRoute
   '/dashboard/categories/': typeof DashboardCategoriesIndexRoute
   '/dashboard/customers/': typeof DashboardCustomersIndexRoute
   '/dashboard/departments/': typeof DashboardDepartmentsIndexRoute
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/pos/'
     | '/dashboard/settings/appearance'
     | '/dashboard/settings/password'
+    | '/dashboard/accounting/'
     | '/dashboard/categories/'
     | '/dashboard/customers/'
     | '/dashboard/departments/'
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '/pos'
     | '/dashboard/settings/appearance'
     | '/dashboard/settings/password'
+    | '/dashboard/accounting'
     | '/dashboard/categories'
     | '/dashboard/customers'
     | '/dashboard/departments'
@@ -314,6 +326,7 @@ export interface FileRouteTypes {
     | '/pos/'
     | '/dashboard/settings/appearance'
     | '/dashboard/settings/password'
+    | '/dashboard/accounting/'
     | '/dashboard/categories/'
     | '/dashboard/customers/'
     | '/dashboard/departments/'
@@ -342,6 +355,7 @@ export interface RootRouteChildren {
   PosIndexRoute: typeof PosIndexRoute
   DashboardSettingsAppearanceRoute: typeof DashboardSettingsAppearanceRoute
   DashboardSettingsPasswordRoute: typeof DashboardSettingsPasswordRoute
+  DashboardAccountingIndexRoute: typeof DashboardAccountingIndexRoute
   DashboardCategoriesIndexRoute: typeof DashboardCategoriesIndexRoute
   DashboardCustomersIndexRoute: typeof DashboardCustomersIndexRoute
   DashboardDepartmentsIndexRoute: typeof DashboardDepartmentsIndexRoute
@@ -397,6 +411,13 @@ declare module '@tanstack/react-router' {
       path: '/pos'
       fullPath: '/pos/'
       preLoaderRoute: typeof PosIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard/accounting/': {
+      id: '/dashboard/accounting/'
+      path: '/dashboard/accounting'
+      fullPath: '/dashboard/accounting/'
+      preLoaderRoute: typeof DashboardAccountingIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard/categories/': {
@@ -550,6 +571,7 @@ const rootRouteChildren: RootRouteChildren = {
   PosIndexRoute: PosIndexRoute,
   DashboardSettingsAppearanceRoute: DashboardSettingsAppearanceRoute,
   DashboardSettingsPasswordRoute: DashboardSettingsPasswordRoute,
+  DashboardAccountingIndexRoute: DashboardAccountingIndexRoute,
   DashboardCategoriesIndexRoute: DashboardCategoriesIndexRoute,
   DashboardCustomersIndexRoute: DashboardCustomersIndexRoute,
   DashboardDepartmentsIndexRoute: DashboardDepartmentsIndexRoute,

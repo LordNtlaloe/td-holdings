@@ -15,6 +15,13 @@
       "when": 1790757778312,
       "tag": "0001_peaceful_the_hand",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796026840918,
+      "tag": "0002_nifty_catseye",
+      "breakpoints": true
     }
   ]
 }

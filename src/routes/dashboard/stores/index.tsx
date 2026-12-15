@@ -61,19 +61,20 @@ function RouteComponent() {
         }
 
         setIsDeleting(true)
-        setDeleteDialogOpen(false)
+        setDeleteError(null)
 
         try {
             await deleteStore({ storeId: selectedStore._id as any })
             toast.success(`${selectedStore.name} has been permanently deleted.`)
+            setDeleteDialogOpen(false)
             setInfoDialogOpen(false)
             setSelectedStore(null)
-            setDeleteError(null)
         } catch (error) {
+            console.error('Delete store failed:', error)
             const errorMessage = error instanceof Error ? error.message : 'Failed to delete store'
             toast.error(errorMessage)
+            // Dialog stays open so the error is visible
             setDeleteError(errorMessage)
-            setDeleteDialogOpen(true)
         } finally {
             setIsDeleting(false)
         }
@@ -119,6 +120,23 @@ function RouteComponent() {
         setSelectedStore(store)
         setEditError(null)
         setEditDialogOpen(true)
+    }
+
+    // Close the info dialog first, then open the next one on the following tick.
+    // Opening two Radix dialogs in the same render can leave the new one unmounted
+    // or leave pointer-events: none stuck on <body>.
+    const handleEditFromInfo = () => {
+        if (!selectedStore) return
+        setInfoDialogOpen(false)
+        setEditError(null)
+        setTimeout(() => setEditDialogOpen(true), 0)
+    }
+
+    const handleDeleteFromInfo = () => {
+        if (!selectedStore) return
+        setInfoDialogOpen(false)
+        setDeleteError(null)
+        setTimeout(() => setDeleteDialogOpen(true), 0)
     }
 
     return (
@@ -186,28 +204,10 @@ function RouteComponent() {
                     if (!open) setInfoError(null)
                 }}
                 store={selectedStore}
-                onEdit={() => {
-                    setInfoDialogOpen(false)
-                    if (selectedStore) {
-                        setEditDialogOpen(true)
-                        setEditError(null)
-                    }
-                }}
-                onDeactivate={() => {
-                    if (selectedStore) {
-                        handleDeactivate()
-                    }
-                }}
-                onReactivate={() => {
-                    if (selectedStore) {
-                        handleReactivate()
-                    }
-                }}
-                onDelete={() => {
-                    if (selectedStore) {
-                        setDeleteDialogOpen(true)
-                    }
-                }}
+                onEdit={handleEditFromInfo}
+                onDeactivate={handleDeactivate}
+                onReactivate={handleReactivate}
+                onDelete={handleDeleteFromInfo}
                 stats={{
                     totalEmployees: 0,
                     totalProducts: 0,
@@ -242,7 +242,15 @@ function RouteComponent() {
             />
 
             {/* Delete Confirmation Dialog */}
-            <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+            <AlertDialog
+                open={deleteDialogOpen}
+                onOpenChange={(open) => {
+                    // Don't let the dialog close mid-request
+                    if (isDeleting) return
+                    setDeleteDialogOpen(open)
+                    if (!open) setDeleteError(null)
+                }}
+            >
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>Delete Store</AlertDialogTitle>
@@ -250,18 +258,22 @@ function RouteComponent() {
                             Are you sure you want to delete "{selectedStore?.name}"?
                             This action cannot be undone. This will also remove all associated
                             employees, inventory, and sales data.
-                            {deleteError && (
-                                <div className="mt-4 p-3 bg-destructive/10 text-destructive rounded-md flex items-start gap-2">
-                                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                                    <span className="text-sm">{deleteError}</span>
-                                </div>
-                            )}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
+                    {deleteError && (
+                        <div className="p-3 bg-destructive/10 text-destructive rounded-md flex items-start gap-2">
+                            <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                            <span className="text-sm">{deleteError}</span>
+                        </div>
+                    )}
                     <AlertDialogFooter>
                         <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
                         <AlertDialogAction
-                            onClick={handleDelete}
+                            onClick={(e) => {
+                                // Stop Radix from auto-closing; handleDelete closes on success
+                                e.preventDefault()
+                                handleDelete()
+                            }}
                             disabled={isDeleting}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >

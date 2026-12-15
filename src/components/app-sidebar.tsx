@@ -6,7 +6,7 @@ import { Link } from '@tanstack/react-router';
 import {
     LayoutDashboard, Users, UserCog, ShoppingCart, Package, Boxes,
     Truck, Receipt, ClipboardList, Building2, Contact, Wallet,
-    BarChart3, Settings, HelpCircle, ScrollText, type LucideIcon
+    BarChart3, Settings, HelpCircle, ScrollText, Landmark, type LucideIcon
 } from 'lucide-react';
 import { useCurrentUser } from '#/lib/api/hooks';
 import AppLogo from './app-logo';
@@ -25,6 +25,7 @@ const mainNavItems: NavItem[] = [
     { title: 'POS', url: '/pos', icon: ShoppingCart, roles: ['super_admin', 'admin', 'manager', 'cashier'] },
     { title: 'Sales', url: '/dashboard/sales', icon: Receipt, roles: ['super_admin', 'admin', 'manager', 'cashier'] },
     { title: 'Expenses', url: '/dashboard/expenses', icon: Wallet, roles: ['super_admin', 'admin', 'manager', 'cashier'] },
+    { title: 'Accounting', url: '/dashboard/accounting', icon: Landmark, roles: ['super_admin', 'admin', 'manager'] },
     { title: 'Products', url: '/dashboard/products', icon: Package, roles: ['super_admin', 'admin', 'manager'] },
     { title: 'Inventory', url: '/dashboard/inventory', icon: Boxes, roles: ['super_admin', 'admin', 'manager'] },
     { title: 'Transfers', url: '/dashboard/transfers', icon: Truck, roles: ['super_admin', 'admin', 'manager'] },
